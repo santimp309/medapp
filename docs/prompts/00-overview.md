@@ -35,7 +35,7 @@ Paciente registra → Login → Selecciona médico + fecha + motivo
 ## Estructura del repositorio
 
 ```
-demoapp1/
+medapp/
 ├── .github/workflows/     # CI y Docker build
 ├── docs/                  # API docs, setup, guía de IA (markdown)
 ├── docker/                # Dockerfiles y nginx.conf

@@ -60,14 +60,25 @@ function listPending(req, res) {
 function updateStatus(status) {
   return (req, res, next) => {
     try {
+      const current = appointmentModel.getById(req.params.id)
+
+      if (!current || Number(current.doctor_id) !== Number(req.user.id)) {
+        return res.status(404).json({ error: 'Cita no encontrada o sin permisos' })
+      }
+
+      if (current.status !== 'pending') {
+        return res.status(409).json({ error: 'La cita ya no está pendiente' })
+      }
+
       const appointment = appointmentModel.setStatus(
         req.params.id,
         status,
         req.user.id
       )
 
+      // Salvaguarda ante una carrera entre la comprobación y el UPDATE.
       if (!appointment) {
-        return res.status(404).json({ error: 'Cita no encontrada o sin permisos' })
+        return res.status(409).json({ error: 'La cita ya no está pendiente' })
       }
 
       return res.json({ appointment, message: STATUS_RESPONSE[status] })

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import api from '../src/services/api'
 
 describe('cliente API (interceptores de axios)', () => {
@@ -34,16 +34,37 @@ describe('cliente API (interceptores de axios)', () => {
     expect(config.headers.Authorization).toBeUndefined()
   })
 
-  it('elimina el token ante una respuesta 401', async () => {
-    // Sesión caducada: la app limpia la credencial para evitar bucles
+  it('elimina la sesión completa y avisa ante una respuesta 401', async () => {
+    // Sesión caducada: se limpian token y usuario, y la app puede volver a login
     localStorage.setItem('token', 'jwt-demo')
-    const onRejected = api.interceptors.response.handlers[0].rejected
+    localStorage.setItem('medapp_user', JSON.stringify({ id: 1, role: 'patient' }))
+    const onExpired = vi.fn()
+    window.addEventListener('auth:expired', onExpired)
 
+    const onRejected = api.interceptors.response.handlers[0].rejected
     const error = { response: { status: 401 } }
     // La promesa debe rechazarse para que el llamador gestione el error
     await expect(onRejected(error)).rejects.toMatchObject({ response: { status: 401 } })
 
     expect(localStorage.getItem('token')).toBeNull()
+    expect(localStorage.getItem('medapp_user')).toBeNull()
+    expect(onExpired).toHaveBeenCalledTimes(1)
+
+    window.removeEventListener('auth:expired', onExpired)
+  })
+
+  it('no avisa de sesión expirada si el 401 viene sin token (login fallido)', async () => {
+    // Un login con credenciales incorrectas también devuelve 401, pero no hay
+    // una sesión previa que caducar.
+    const onExpired = vi.fn()
+    window.addEventListener('auth:expired', onExpired)
+
+    const onRejected = api.interceptors.response.handlers[0].rejected
+    await expect(onRejected({ response: { status: 401 } })).rejects.toBeTruthy()
+
+    expect(onExpired).not.toHaveBeenCalled()
+
+    window.removeEventListener('auth:expired', onExpired)
   })
 
   it('conserva el token si el error no es 401', async () => {

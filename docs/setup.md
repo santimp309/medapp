@@ -6,7 +6,7 @@ sección final.
 ## 1. Clonar / entrar en el proyecto
 
 ```bash
-cd demoapp1
+cd medapp
 ```
 
 ## 2. Backend
@@ -101,3 +101,15 @@ reinicios. Para resetear: `docker compose down -v`.
 3. Sal de sesión y entra como médico demo (`ana.torres@medapp.com` / `doctor123`).
 4. Confirma la cita pendiente.
 5. Vuelve a entrar como paciente y comprueba que aparece **Confirmada**.
+
+## 7. Comprobar la documentación
+
+Desde la raíz del repositorio:
+
+```bash
+node scripts/check-docs.mjs
+```
+
+El script verifica que los enlaces relativos de los archivos Markdown resuelven y
+que los documentos referenciados por la guía interactiva existen. También se
+ejecuta en CI.

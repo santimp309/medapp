@@ -2,7 +2,7 @@
 
 Proyecto: **MedApp — Citas Médicas + Guía de Asistencia de IA**
 Versión del plan: **1.0**
-Última actualización: **2026-09-10**
+Última actualización: **2026-12-09**
 
 Stack: Vue 3 + Vite + Pinia (frontend) · Node.js + Express + SQLite (backend) ·
 Vitest / Supertest (testing) · Docker + GitHub Actions (devops).
@@ -26,7 +26,7 @@ funciona de extremo a extremo con control de acceso por rol.
 - **Catálogo de médicos**: listado de profesionales disponibles.
 - **Citas médicas**: creación (paciente), consulta (`mine`, `pending`),
   confirmación y rechazo (médico), estados y validaciones.
-- **Frontend**: envistas de Home, Login, Register, dashboards de paciente y doctor,
+- **Frontend**: vistas de Home, Login, Register, dashboards de paciente y doctor,
   guía de IA; store de autenticación (Pinia) y protección de rutas por rol.
 - **Devops**: pipeline CI (tests y build) e integración Docker.
 - **Comportamiento de la API**: códigos HTTP, formato de respuestas y errores.
@@ -146,10 +146,11 @@ Se aplican los siguientes niveles, de menor a mayor alcance:
 | APP-14 | Cita con fecha en el pasado | fecha anterior a hoy | `400` | A |
 | APP-15 | Cita con hora inválida | `time: "25:00"` | `400` | A |
 | APP-16 | Confirmar/rechazar cita inexistente | `:id` no encontrado | `404` | A |
-| APP-17 | Confirmar cita ya confirmada | doble confirmación | `200` (confirmación idempotente) | A |
+| APP-17 | Confirmar cita ya confirmada | doble confirmación | `409` (no se puede volver a decidir) | A |
 | APP-18 | Confirmar cita ajena (otro doctor) | cita de otro profesional | `404` (sin permisos) | A |
 | APP-19 | Crear cita sin token | sin header | `401` | A |
 | APP-20 | `GET /appointments/mine` sin token | sin header | `401` | A |
+| APP-21 | Confirmar una cita rechazada | cita ya decidida | `409` | A |
 
 ### 6.4 Frontend
 
@@ -163,17 +164,19 @@ Se aplican los siguientes niveles, de menor a mayor alcance:
 | FE-06 | Usuario autenticado no accede a `/login` | visita con sesión | redirige a su dashboard | A |
 | FE-07 | Guía IA accesible sin login | visitar `/guia-ia` | navega a la ruta pública | A |
 | FE-08 | Flujo E2E completa | paciente crea → doctor confirma | estado visible en ambos dashboards | P |
+| FE-09 | Navegación de la guía interactiva | pestañas, hash y botones anterior/siguiente | capítulo y panel actualizados | A |
 
 ## 7. Cobertura actual y brechas
 
 **Cobertura automatizada existente:**
 
-- Backend: **67 tests** — integración/API (`auth.test.js`, `appointments.test.js`,
+- Backend: **68 tests** — integración/API (`auth.test.js`, `appointments.test.js`,
   `doctors.test.js`) y unitarias (`validation.test.js`, `middleware.auth.test.js`,
   `user.service.test.js` con dobles de `bcrypt`/modelos).
-- Frontend: **35 tests** — store (`auth.store.test.js`), router (`router.test.js`),
+- Frontend: **43 tests** — store (`auth.store.test.js`), router (`router.test.js`),
   componentes (`AppointmentCard.test.js`, `NavBar.test.js`), composable
-  (`useAuth.test.js`) e interceptores Axios (`api.test.js`).
+  (`useAuth.test.js`), interceptores Axios (`api.test.js`) y guía interactiva
+  (`GuiaIAView.test.js`).
 
 **Brechas restantes (casos marcados como P en la matriz):**
 
@@ -225,8 +228,9 @@ críticos/mayores bloquean el criterio de salida de la iteración.
 
 ## 11. Integración con CI/CD
 
-- `.github/workflows/ci.yml`: ejecuta `npm test` (backend y frontend) y `npm run
-  build` (frontend) en cada push/PR a `main`. **Un fallo bloquea el merge.**
+- `.github/workflows/ci.yml`: ejecuta `npm test` (backend y frontend), `npm run
+  build` (frontend) y `node scripts/check-docs.mjs` en cada push/PR a `main`.
+  **Un fallo bloquea el merge.**
 - `.github/workflows/docker.yml`: publica imágenes en GHCR desde `main` y tags `v*`.
 - Recomendado: añadir job de E2E con Playwright al pipeline.
 
@@ -236,7 +240,7 @@ críticos/mayores bloquean el criterio de salida de la iteración.
 |--------|---------|------------|
 | JWT en `localStorage` (demo) | Exposición a XSS en un entorno real | Documentado como nota; para producción usar cookies `httpOnly` + refresh tokens |
 | SQLite embebido | Sin concurrencia/consistencia a escala | Adecuado para demo; migrar a PostgreSQL en producción |
-| Cuerida de autorización por rol | Posible escalada de privilegios | Reforzar con tests negativos (`403`) en todos los endpoints |
+| Registro público de médicos | Posible escalada de privilegios si se publica la demo | Documentado como demo; en producción restringir el alta de médicos |
 | Dependencia de datos demo | Pruebas acopladas a usuarios fijos | Usar seed aislado y `:memory:` en tests |
 
 ## 13. Roles y responsabilidades

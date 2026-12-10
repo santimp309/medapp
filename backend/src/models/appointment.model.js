@@ -35,7 +35,7 @@ const findByUser = db.prepare(`
 `)
 
 const updateStatus = db.prepare(
-  'UPDATE appointments SET status = ? WHERE id = ? AND (patient_id = ? OR doctor_id = ?)'
+  "UPDATE appointments SET status = ? WHERE id = ? AND status = 'pending' AND (patient_id = ? OR doctor_id = ?)"
 )
 
 module.exports = {

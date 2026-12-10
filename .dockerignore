@@ -1,0 +1,25 @@
+# Archivos que no deben entrar en el contexto de build de Docker.
+# Evita copiar dependencias del host, secretos y datos locales dentro de la imagen.
+
+.git
+.gitignore
+.github
+docs
+
+**/node_modules
+**/dist
+**/coverage
+
+**/.env
+**/.env.local
+
+backend/data
+**/*.db
+**/*.db-journal
+**/*.sqlite
+**/*.log
+
+.DS_Store
+Thumbs.db
+.vscode
+.idea

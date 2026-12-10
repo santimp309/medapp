@@ -25,12 +25,14 @@ Stack: **Vue 3 + Vite + Pinia** (frontend) · **Node.js + Express + SQLite** (ba
 ## Estructura del proyecto
 
 ```
-demoapp1/
+medapp/
+├── .dockerignore             # evita copiar node_modules/.env/datos al build
 ├── .github/workflows/        # CI y build de imágenes Docker
 ├── docs/
 │   ├── guia-ia/              # Guía completa de uso de IA (7 capítulos)
 │   ├── api.md                # Documentación de la API
 │   └── setup.md              # Guía de instalación y prueba
+├── scripts/                  # comprobación de enlaces de documentación
 ├── docker/                   # Dockerfiles y configuración nginx
 ├── backend/                  # API: Express + better-sqlite3 + JWT
 │   ├── src/
@@ -47,6 +49,7 @@ demoapp1/
 │   │   ├── components/       # NavBar, AppointmentForm, AppointmentCard
 │   │   ├── views/            # Home, Login, Register, dashboards, Guía IA
 │   │   ├── stores/           # store de autenticación (Pinia)
+│   │   ├── data/             # contenido del resumen de la guía de IA
 │   │   ├── router/           # rutas protegidas por rol
 │   │   └── services/         # cliente Axios con interceptor JWT
 │   └── tests/
@@ -83,6 +86,8 @@ Médicos de demo (contraseña `doctor123`): `ana.torres@medapp.com`,
 
 ## Guía de uso de Asistencia de IA (índice)
 
+Índice completo y ruta de aprendizaje: [docs/guia-ia/README.md](docs/guia-ia/README.md).
+
 | Capítulo | Archivo |
 |----------|---------|
 | 1. Introducción | [docs/guia-ia/01-introduccion.md](docs/guia-ia/01-introduccion.md) |
@@ -93,7 +98,8 @@ Médicos de demo (contraseña `doctor123`): `ana.torres@medapp.com`,
 | 6. Workflow de desarrollo | [docs/guia-ia/06-workflow-desarrollo.md](docs/guia-ia/06-workflow-desarrollo.md) |
 | 7. Glosario | [docs/guia-ia/07-glosario.md](docs/guia-ia/07-glosario.md) |
 
-La misma guía está accesible **dentro de la aplicación** en la ruta `/guia-ia`.
+La versión completa es la fuente de verdad. Dentro de la aplicación, la ruta
+`/guia-ia` ofrece un **resumen interactivo** de los 7 capítulos.
 
 ## Documentación
 
@@ -103,16 +109,22 @@ La misma guía está accesible **dentro de la aplicación** en la ruta `/guia-ia
 ## Tests
 
 ```bash
-cd backend  && npm test   # 67 tests (auth + citas + médicos + unitarias)
-cd frontend && npm test   # 35 tests (store + router + componentes + api)
+cd backend  && npm test   # 68 tests (auth + citas + médicos + unitarias)
+cd frontend && npm test   # 43 tests (store + router + componentes + api + guía)
 ```
 
 ## CI/CD
 
-- `.github/workflows/ci.yml`: tests del backend y frontend + build del frontend
-  en cada push.
+- `.github/workflows/ci.yml`: tests del backend y frontend, build del frontend y
+  comprobación de enlaces de documentación en cada push y pull request a `main`.
 - `.github/workflows/docker.yml`: construye y publica imágenes en
   `ghcr.io/<usuario>/<repo>-backend|frontend` en main y tags `v*`.
+
+Comprobación local de la documentación:
+
+```bash
+node scripts/check-docs.mjs
+```
 
 ## Notas de seguridad (demo)
 

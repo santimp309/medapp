@@ -47,8 +47,10 @@ Las validaciones de fecha/hora viven en `backend/src/utils/validation.js`
 
 **`updateStatus(status)` (factory function):**
 - Retorna una función `(req, res, next)`.
+- Comprobar que la cita existe y pertenece al doctor actual; si no → 404.
+- Solo permitir la decisión si la cita está `pending`; si ya fue decidida → 409.
 - Intentar actualizar el status de la cita (`req.params.id`) con el usuario actual.
-- Si `setStatus` retorna `null` → 404 `{ error: 'Cita no encontrada o sin permisos' }`.
+- Si `setStatus` retorna `null` por una carrera → 409 `{ error: 'La cita ya no está pendiente' }`.
 - Si tiene éxito → 200 `{ appointment, message }`.
 - Los mensajes: `confirmed` → `'Cita confirmada'`, `rejected` → `'Cita rechazada'`.
 
@@ -60,7 +62,7 @@ Las validaciones de fecha/hora viven en `backend/src/utils/validation.js`
 | Campo | Formato | Ejemplo |
 |-------|---------|---------|
 | `doctorId` | integer, required | `1` |
-| `date` | `YYYY-MM-DD`, fecha real, **no pasada** | `2026-10-15` |
+| `date` | `YYYY-MM-DD`, fecha real, **no pasada** | `2030-10-15` |
 | `time` | `HH:MM` | `14:30` |
 | `reason` | string, optional | `"Dolor de cabeza"` |
 
@@ -84,7 +86,7 @@ TOKEN_PATIENT=$(curl -s -X POST http://localhost:3001/api/auth/login \
 curl -X POST http://localhost:3001/api/appointments \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $TOKEN_PATIENT" \
-  -d '{"doctorId":1,"date":"2026-10-15","time":"14:30","reason":"Dolor de cabeza"}'
+  -d '{"doctorId":1,"date":"2030-10-15","time":"14:30","reason":"Dolor de cabeza"}'
 
 # 3. Login como médico
 TOKEN_DOCTOR=$(curl -s -X POST http://localhost:3001/api/auth/login \

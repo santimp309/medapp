@@ -11,6 +11,11 @@ const loading = ref(true)
 const error = ref('')
 const message = ref('')
 
+const ACTION_LABEL = {
+  confirm: 'confirmada',
+  reject: 'rechazada',
+}
+
 const summary = computed(() => ({
   pending: pending.value.length,
   confirmed: answered.value.filter((a) => a.status === 'confirmed').length,
@@ -39,7 +44,7 @@ async function handleStatus(appointment, status) {
   try {
     await api.patch(`/appointments/${appointment.id}/${status}`)
     await loadData()
-    message.value = `Cita ${status} correctamente`
+    message.value = `Cita ${ACTION_LABEL[status] || status} correctamente`
   } catch (err) {
     error.value = err.response?.data?.error || 'No se pudo actualizar la cita'
   }

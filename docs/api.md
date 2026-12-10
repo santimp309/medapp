@@ -79,7 +79,7 @@ Respuesta `200`: igual que register. Error `401` si credenciales inválidas.
 #### POST `/appointments`
 
 ```json
-{ "doctorId": 2, "date": "2026-10-15", "time": "10:30", "reason": "Dolor de cabeza" }
+{ "doctorId": 2, "date": "2030-10-15", "time": "10:30", "reason": "Dolor de cabeza" }
 ```
 
 Respuesta `201`:
@@ -88,7 +88,7 @@ Respuesta `201`:
 {
   "appointment": {
     "id": 1, "patient_id": 1, "doctor_id": 2,
-    "date": "2026-10-15", "time": "10:30",
+    "date": "2030-10-15", "time": "10:30",
     "reason": "Dolor de cabeza", "status": "pending",
     "patient_name": "Juan Pérez", "doctor_name": "Dra. Ana Torres",
     "doctor_specialty": "Medicina General"
@@ -99,6 +99,9 @@ Respuesta `201`:
 Validaciones: `date` obligatoria con formato `YYYY-MM-DD` y **no anterior a hoy**;
 `time` obligatoria con formato `HH:MM`. Errores: `400` si faltan campos, el formato
 es inválido, la fecha es pasada o el doctor no existe.
+
+Las decisiones (`confirm`/`reject`) solo se permiten sobre citas `pending`. Si la
+cita ya fue confirmada o rechazada, la API devuelve `409`.
 
 #### Estados de una cita
 

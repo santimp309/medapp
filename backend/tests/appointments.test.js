@@ -1,6 +1,24 @@
 const request = require('supertest')
 const app = require('../src/app')
 
+/**
+ * Genera una fecha futura relativa a hoy.
+ *
+ * Los tests no deben depender del calendario: una fecha fija como "2026-12-01"
+ * termina estando en el pasado y rompe la suite con el paso del tiempo.
+ */
+function futureDate(daysAhead) {
+  const date = new Date()
+  date.setHours(12, 0, 0, 0)
+  date.setDate(date.getDate() + daysAhead)
+
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+
+  return `${year}-${month}-${day}`
+}
+
 async function registerUser(data) {
   const res = await request(app).post('/api/auth/register').send(data)
   return res.body
@@ -9,6 +27,7 @@ async function registerUser(data) {
 describe('API de citas médicas', () => {
   let patient
   let doctor
+  let firstAppointment
 
   beforeAll(async () => {
     patient = await registerUser({ name: 'Ana Paciente', email: 'ana@test.com', password: 'secreto123', role: 'patient' })
@@ -28,13 +47,16 @@ describe('API de citas médicas', () => {
   })
 
   it('el paciente crea una cita', async () => {
+    const date = futureDate(10)
+
     const res = await request(app)
       .post('/api/appointments')
       .set('Authorization', `Bearer ${patient.token}`)
-      .send({ doctorId: doctor.user.id, date: '2026-10-15', time: '10:30', reason: 'Consulta de rutina' })
+      .send({ doctorId: doctor.user.id, date, time: '10:30', reason: 'Consulta de rutina' })
 
     expect(res.status).toBe(201)
-    expect(res.body.appointment).toMatchObject({ status: 'pending', date: '2026-10-15' })
+    expect(res.body.appointment).toMatchObject({ status: 'pending', date })
+    firstAppointment = res.body.appointment
   })
 
   it('el paciente puede ver sus citas', async () => {
@@ -43,7 +65,7 @@ describe('API de citas médicas', () => {
       .set('Authorization', `Bearer ${patient.token}`)
 
     expect(res.status).toBe(200)
-    expect(res.body.appointments.length).toBeGreaterThan(0)
+    expect(res.body.appointments.some((a) => a.id === firstAppointment.id)).toBe(true)
   })
 
   it('el doctor ve las citas pendientes asignadas a él', async () => {
@@ -52,17 +74,12 @@ describe('API de citas médicas', () => {
       .set('Authorization', `Bearer ${doctor.token}`)
 
     expect(res.status).toBe(200)
-    expect(res.body.appointments.length).toBeGreaterThan(0)
+    expect(res.body.appointments.some((a) => a.id === firstAppointment.id)).toBe(true)
   })
 
   it('el doctor confirma una cita', async () => {
-    const pending = await request(app)
-      .get('/api/appointments/pending')
-      .set('Authorization', `Bearer ${doctor.token}`)
-    const cita = pending.body.appointments[0]
-
     const res = await request(app)
-      .patch(`/api/appointments/${cita.id}/confirm`)
+      .patch(`/api/appointments/${firstAppointment.id}/confirm`)
       .set('Authorization', `Bearer ${doctor.token}`)
 
     expect(res.status).toBe(200)
@@ -75,17 +92,13 @@ describe('API de citas médicas', () => {
       .set('Authorization', `Bearer ${patient.token}`)
 
     expect(res.status).toBe(200)
-    expect(res.body.appointments[0].status).toBe('confirmed')
+    const appointment = res.body.appointments.find((a) => a.id === firstAppointment.id)
+    expect(appointment.status).toBe('confirmed')
   })
 
   it('un paciente no puede confirmar citas', async () => {
-    const mine = await request(app)
-      .get('/api/appointments/mine')
-      .set('Authorization', `Bearer ${patient.token}`)
-    const cita = mine.body.appointments[0]
-
     const res = await request(app)
-      .patch(`/api/appointments/${cita.id}/confirm`)
+      .patch(`/api/appointments/${firstAppointment.id}/confirm`)
       .set('Authorization', `Bearer ${patient.token}`)
 
     expect(res.status).toBe(403)
@@ -104,7 +117,7 @@ describe('API de citas médicas', () => {
     const res = await request(app)
       .post('/api/appointments')
       .set('Authorization', `Bearer ${doctor.token}`)
-      .send({ doctorId: doctor.user.id, date: '2026-11-01', time: '09:00' })
+      .send({ doctorId: doctor.user.id, date: futureDate(11), time: '09:00' })
 
     expect(res.status).toBe(403)
   })
@@ -113,7 +126,7 @@ describe('API de citas médicas', () => {
     const created = await request(app)
       .post('/api/appointments')
       .set('Authorization', `Bearer ${patient.token}`)
-      .send({ doctorId: doctor.user.id, date: '2026-12-01', time: '11:00', reason: 'Revisión' })
+      .send({ doctorId: doctor.user.id, date: futureDate(12), time: '11:00', reason: 'Revisión' })
 
     const res = await request(app)
       .patch(`/api/appointments/${created.body.appointment.id}/reject`)
@@ -127,7 +140,7 @@ describe('API de citas médicas', () => {
     const created = await request(app)
       .post('/api/appointments')
       .set('Authorization', `Bearer ${patient.token}`)
-      .send({ doctorId: doctor.user.id, date: '2026-12-01', time: '11:30' })
+      .send({ doctorId: doctor.user.id, date: futureDate(13), time: '11:30' })
 
     const res = await request(app)
       .patch(`/api/appointments/${created.body.appointment.id}/reject`)
@@ -140,7 +153,7 @@ describe('API de citas médicas', () => {
     const res = await request(app)
       .post('/api/appointments')
       .set('Authorization', `Bearer ${patient.token}`)
-      .send({ date: '2026-12-02', time: '09:00' })
+      .send({ date: futureDate(14), time: '09:00' })
 
     expect(res.status).toBe(400)
   })
@@ -149,7 +162,7 @@ describe('API de citas médicas', () => {
     const res = await request(app)
       .post('/api/appointments')
       .set('Authorization', `Bearer ${patient.token}`)
-      .send({ doctorId: doctor.user.id, date: '2026-12-02', time: '09:30' })
+      .send({ doctorId: doctor.user.id, date: futureDate(15), time: '09:30' })
 
     expect(res.status).toBe(201)
     expect(res.body.appointment.reason).toBeNull()
@@ -159,7 +172,7 @@ describe('API de citas médicas', () => {
     const res = await request(app)
       .post('/api/appointments')
       .set('Authorization', `Bearer ${patient.token}`)
-      .send({ doctorId: 999999, date: '2026-12-02', time: '10:00' })
+      .send({ doctorId: 999999, date: futureDate(16), time: '10:00' })
 
     expect(res.status).toBe(400)
   })
@@ -177,7 +190,7 @@ describe('API de citas médicas', () => {
     const res = await request(app)
       .post('/api/appointments')
       .set('Authorization', `Bearer ${patient.token}`)
-      .send({ doctorId: doctor.user.id, date: '2026-12-02', time: '25:00' })
+      .send({ doctorId: doctor.user.id, date: futureDate(17), time: '25:00' })
 
     expect(res.status).toBe(400)
   })
@@ -198,19 +211,44 @@ describe('API de citas médicas', () => {
     expect(res.status).toBe(404)
   })
 
-  it('la confirmación es idempotente (no revierte el estado)', async () => {
-    const mine = await request(app)
-      .get('/api/appointments/mine')
+  it('no permite confirmar dos veces la misma cita', async () => {
+    const created = await request(app)
+      .post('/api/appointments')
       .set('Authorization', `Bearer ${patient.token}`)
+      .send({ doctorId: doctor.user.id, date: futureDate(18), time: '12:00' })
 
-    const cita = mine.body.appointments[0]
+    const id = created.body.appointment.id
 
-    const res = await request(app)
-      .patch(`/api/appointments/${cita.id}/confirm`)
+    const first = await request(app)
+      .patch(`/api/appointments/${id}/confirm`)
       .set('Authorization', `Bearer ${doctor.token}`)
 
-    expect(res.status).toBe(200)
-    expect(res.body.appointment.status).toBe('confirmed')
+    const second = await request(app)
+      .patch(`/api/appointments/${id}/confirm`)
+      .set('Authorization', `Bearer ${doctor.token}`)
+
+    expect(first.status).toBe(200)
+    expect(second.status).toBe(409)
+    expect(second.body.error).toMatch(/pendiente/)
+  })
+
+  it('no permite confirmar una cita rechazada', async () => {
+    const created = await request(app)
+      .post('/api/appointments')
+      .set('Authorization', `Bearer ${patient.token}`)
+      .send({ doctorId: doctor.user.id, date: futureDate(19), time: '12:30' })
+
+    const id = created.body.appointment.id
+
+    await request(app)
+      .patch(`/api/appointments/${id}/reject`)
+      .set('Authorization', `Bearer ${doctor.token}`)
+
+    const res = await request(app)
+      .patch(`/api/appointments/${id}/confirm`)
+      .set('Authorization', `Bearer ${doctor.token}`)
+
+    expect(res.status).toBe(409)
   })
 
   it('un doctor no puede decidir citas de otro doctor', async () => {
@@ -229,7 +267,7 @@ describe('API de citas médicas', () => {
     const created = await request(app)
       .post('/api/appointments')
       .set('Authorization', `Bearer ${patient.token}`)
-      .send({ doctorId: doctor.user.id, date: '2026-12-03', time: '12:00' })
+      .send({ doctorId: doctor.user.id, date: futureDate(20), time: '12:00' })
 
     const res = await request(app)
       .patch(`/api/appointments/${created.body.appointment.id}/confirm`)
@@ -241,7 +279,7 @@ describe('API de citas médicas', () => {
   it('rechaza crear cita sin token', async () => {
     const res = await request(app)
       .post('/api/appointments')
-      .send({ doctorId: doctor.user.id, date: '2026-12-03', time: '12:30' })
+      .send({ doctorId: doctor.user.id, date: futureDate(21), time: '12:30' })
 
     expect(res.status).toBe(401)
   })

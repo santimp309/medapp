@@ -64,7 +64,7 @@ export default defineConfig({
   expirado) y `authorize` (rol permitido/prohibido).
 - **`user.service.test.js`**: hashing y normalización con dobles de `bcrypt`/modelos.
 
-En total el backend suma **67 tests**.
+En total el backend suma **68 tests**.
 
 ### 6. Tests Frontend
 
@@ -77,11 +77,13 @@ En total el backend suma **67 tests**.
 - **`NavBar.test.js`**: enlaces según rol (invitado/patient/doctor) y logout.
 - **`useAuth.test.js`**: `welcomeName`, redirección de login/register por rol, logout.
 - **`api.test.js`**: interceptor añade `Authorization: Bearer` con token, lo omite
-  sin token y limpia el token ante un `401`.
+  sin token, limpia token y usuario ante un `401` y avisa de la sesión expirada.
 - **`AppointmentCard.test.js`**: etiquetas de estado traducidas, formato de fecha,
   emisión de `confirm`/`reject` y acciones visibles solo en pendientes.
+- **`GuiaIAView.test.js`**: los 7 capítulos, cambio de capítulo, enlace profundo
+  por hash, navegación anterior/siguiente, accesibilidad y documentos existentes.
 
-En total el frontend suma **35 tests**.
+En total el frontend suma **43 tests**.
 
 ### Configuración Frontend
 
