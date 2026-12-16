@@ -4,6 +4,8 @@ node_modules/
 # Bases de datos SQLite
 *.db
 *.db-journal
+*.db-wal
+*.db-shm
 *.sqlite
 
 # Variables de entorno

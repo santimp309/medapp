@@ -8,6 +8,7 @@ const { notFound, errorHandler } = require('./middleware/error')
 const authRoutes = require('./routes/auth.routes')
 const doctorsRoutes = require('./routes/doctors.routes')
 const appointmentsRoutes = require('./routes/appointments.routes')
+const healthRoutes = require('./routes/health.routes')
 
 const app = express()
 
@@ -20,6 +21,7 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() })
 })
 
+app.use('/health', healthRoutes)
 app.use('/api/auth', authRoutes)
 app.use('/api/doctors', doctorsRoutes)
 app.use('/api/appointments', appointmentsRoutes)

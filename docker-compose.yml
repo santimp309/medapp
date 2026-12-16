@@ -9,14 +9,14 @@ services:
       - "3001:3001"
     environment:
       PORT: 3001
-      JWT_SECRET: ${JWT_SECRET:-mi_secreto_demo}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET no definido en .env}
       JWT_EXPIRES_IN: 7d
       DB_FILE: /data/medapp.db
       FRONTEND_URL: http://localhost:5173
     volumes:
       - meddata:/data
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://localhost:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 15s
       timeout: 5s
       retries: 5

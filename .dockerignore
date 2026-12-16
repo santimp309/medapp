@@ -16,6 +16,8 @@ docs
 backend/data
 **/*.db
 **/*.db-journal
+**/*.db-wal
+**/*.db-shm
 **/*.sqlite
 **/*.log
 

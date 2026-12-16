@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 jobs:
-  backend:
+  backend-test:
     name: Backend (tests)
     runs-on: ubuntu-latest
     steps:
@@ -29,7 +29,7 @@ jobs:
         working-directory: backend
         run: npm test
 
-  frontend:
+  frontend-test:
     name: Frontend (tests + build)
     runs-on: ubuntu-latest
     steps:
@@ -54,6 +54,29 @@ jobs:
       - name: Compilar proyecto
         working-directory: frontend
         run: npm run build
+
+  security-gate:
+    name: Seguridad (audit + .env)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Auditar dependencias backend
+        working-directory: backend
+        run: npm audit --audit-level=high
+
+      - name: Auditar dependencias frontend
+        working-directory: frontend
+        run: npm audit --audit-level=high
+
+      - name: Verificar que ningún .env esté rastreado
+        run: '! git ls-files | grep -E "(^|/)\.env$"'
 
   docs:
     name: Documentación (enlaces)
