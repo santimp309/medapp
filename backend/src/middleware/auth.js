@@ -10,7 +10,7 @@ function authenticate(req, res, next) {
   const token = header.split(' ')[1]
 
   try {
-    const payload = jwt.verify(token, config.jwtSecret)
+    const payload = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] })
     req.user = { id: payload.sub, role: payload.role }
     next()
   } catch {

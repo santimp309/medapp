@@ -28,7 +28,11 @@ async function onSubmit() {
   error.value = ''
   loading.value = true
   try {
-    await api.post('/appointments', { ...form })
+    const payload = { ...form }
+    if (!payload.reason.trim()) {
+      delete payload.reason
+    }
+    await api.post('/appointments', payload)
     form.reason = ''
     emit('created')
   } catch (err) {

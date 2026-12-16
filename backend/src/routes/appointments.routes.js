@@ -5,6 +5,7 @@ const {
   listPending,
   confirm,
   reject,
+  cancelAppointment,
 } = require('../controllers/appointments.controller')
 const { authenticate, authorize } = require('../middleware/auth')
 
@@ -17,5 +18,6 @@ router.get('/mine', listMyAppointments)
 router.get('/pending', authorize('doctor'), listPending)
 router.patch('/:id/confirm', authorize('doctor'), confirm)
 router.patch('/:id/reject', authorize('doctor'), reject)
+router.patch('/:id/cancel', authorize('patient'), cancelAppointment)
 
 module.exports = router

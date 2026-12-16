@@ -24,4 +24,30 @@ function isValidTime(time) {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(time)
 }
 
-module.exports = { isValidDate, isFutureDate, isValidTime }
+function validateReason(reason) {
+  if (reason === undefined || reason === null) {
+    return { valid: true, value: null }
+  }
+
+  if (typeof reason !== 'string') {
+    return { valid: false, error: 'El motivo debe ser texto' }
+  }
+
+  const trimmed = reason.trim()
+
+  if (!trimmed) {
+    return { valid: false, error: 'El motivo no puede estar vacío' }
+  }
+
+  if (trimmed.length > 500) {
+    return { valid: false, error: 'El motivo no puede superar los 500 caracteres' }
+  }
+
+  if (/<[^>]*script/i.test(trimmed) || /<[^>]*>/.test(trimmed)) {
+    return { valid: false, error: 'El motivo no puede contener HTML' }
+  }
+
+  return { valid: true, value: trimmed }
+}
+
+module.exports = { isValidDate, isFutureDate, isValidTime, validateReason }

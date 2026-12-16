@@ -296,4 +296,148 @@ describe('API de citas médicas', () => {
 
     expect(res.status).toBe(403)
   })
+
+  it('un paciente cancela su propia cita pendiente', async () => {
+    const created = await request(app)
+      .post('/api/appointments')
+      .set('Authorization', `Bearer ${patient.token}`)
+      .send({ doctorId: doctor.user.id, date: futureDate(22), time: '09:00' })
+
+    const res = await request(app)
+      .patch(`/api/appointments/${created.body.appointment.id}/cancel`)
+      .set('Authorization', `Bearer ${patient.token}`)
+
+    expect(res.status).toBe(200)
+    expect(res.body.appointment.status).toBe('cancelled')
+  })
+
+  it('un paciente no puede cancelar la cita de otro paciente', async () => {
+    const otherPatient = await registerUser({
+      name: 'Otro Paciente',
+      email: 'otro@test.com',
+      password: 'secreto123',
+      role: 'patient',
+    })
+
+    const created = await request(app)
+      .post('/api/appointments')
+      .set('Authorization', `Bearer ${patient.token}`)
+      .send({ doctorId: doctor.user.id, date: futureDate(23), time: '09:30' })
+
+    const res = await request(app)
+      .patch(`/api/appointments/${created.body.appointment.id}/cancel`)
+      .set('Authorization', `Bearer ${otherPatient.token}`)
+
+    expect(res.status).toBe(403)
+  })
+
+  it('devuelve 404 al cancelar una cita inexistente', async () => {
+    const res = await request(app)
+      .patch('/api/appointments/999999/cancel')
+      .set('Authorization', `Bearer ${patient.token}`)
+
+    expect(res.status).toBe(404)
+  })
+
+  it('devuelve 409 al cancelar una cita ya decidida', async () => {
+    const created = await request(app)
+      .post('/api/appointments')
+      .set('Authorization', `Bearer ${patient.token}`)
+      .send({ doctorId: doctor.user.id, date: futureDate(24), time: '10:00' })
+
+    await request(app)
+      .patch(`/api/appointments/${created.body.appointment.id}/confirm`)
+      .set('Authorization', `Bearer ${doctor.token}`)
+
+    const res = await request(app)
+      .patch(`/api/appointments/${created.body.appointment.id}/cancel`)
+      .set('Authorization', `Bearer ${patient.token}`)
+
+    expect(res.status).toBe(409)
+  })
+
+  it('un doctor no puede cancelar citas como paciente', async () => {
+    const res = await request(app)
+      .patch(`/api/appointments/${firstAppointment.id}/cancel`)
+      .set('Authorization', `Bearer ${doctor.token}`)
+
+    expect(res.status).toBe(403)
+  })
+
+  it('rechaza un motivo vacío', async () => {
+    const res = await request(app)
+      .post('/api/appointments')
+      .set('Authorization', `Bearer ${patient.token}`)
+      .send({ doctorId: doctor.user.id, date: futureDate(25), time: '09:00', reason: '' })
+
+    expect(res.status).toBe(400)
+  })
+
+  it('rechaza un motivo de solo espacios', async () => {
+    const res = await request(app)
+      .post('/api/appointments')
+      .set('Authorization', `Bearer ${patient.token}`)
+      .send({ doctorId: doctor.user.id, date: futureDate(26), time: '09:00', reason: '   ' })
+
+    expect(res.status).toBe(400)
+  })
+
+  it('rechaza un motivo de más de 500 caracteres', async () => {
+    const res = await request(app)
+      .post('/api/appointments')
+      .set('Authorization', `Bearer ${patient.token}`)
+      .send({
+        doctorId: doctor.user.id,
+        date: futureDate(27),
+        time: '09:00',
+        reason: 'a'.repeat(501),
+      })
+
+    expect(res.status).toBe(400)
+  })
+
+  it('rechaza un motivo con etiquetas script', async () => {
+    const res = await request(app)
+      .post('/api/appointments')
+      .set('Authorization', `Bearer ${patient.token}`)
+      .send({
+        doctorId: doctor.user.id,
+        date: futureDate(28),
+        time: '09:00',
+        reason: '<script>alert(1)</script>',
+      })
+
+    expect(res.status).toBe(400)
+  })
+
+  it('rechaza un motivo con otras etiquetas HTML', async () => {
+    const res = await request(app)
+      .post('/api/appointments')
+      .set('Authorization', `Bearer ${patient.token}`)
+      .send({
+        doctorId: doctor.user.id,
+        date: futureDate(29),
+        time: '09:00',
+        reason: '<img src=x onerror=alert(1)>',
+      })
+
+    expect(res.status).toBe(400)
+  })
+
+  it('acepta un motivo de 500 caracteres y lo recorta', async () => {
+    const reason = 'a'.repeat(500)
+
+    const res = await request(app)
+      .post('/api/appointments')
+      .set('Authorization', `Bearer ${patient.token}`)
+      .send({
+        doctorId: doctor.user.id,
+        date: futureDate(30),
+        time: '09:00',
+        reason: `  ${reason}  `,
+      })
+
+    expect(res.status).toBe(201)
+    expect(res.body.appointment.reason).toBe(reason)
+  })
 })

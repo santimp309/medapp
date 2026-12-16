@@ -1,6 +1,6 @@
 const appointmentModel = require('../models/appointment.model')
 const userModel = require('../models/user.model')
-const { isValidDate, isFutureDate, isValidTime } = require('../utils/validation')
+const { isValidDate, isFutureDate, isValidTime, validateReason } = require('../utils/validation')
 
 const STATUS_RESPONSE = {
   confirmed: 'Cita confirmada',
@@ -26,6 +26,11 @@ function createAppointment(req, res, next) {
       return res.status(400).json({ error: 'La hora debe tener formato HH:MM' })
     }
 
+    const reasonValidation = validateReason(reason)
+    if (!reasonValidation.valid) {
+      return res.status(400).json({ error: reasonValidation.error })
+    }
+
     const doctor = userModel.findById(doctorId)
     if (!doctor || doctor.role !== 'doctor') {
       return res.status(400).json({ error: 'El doctor no existe o no es un médico válido' })
@@ -36,7 +41,7 @@ function createAppointment(req, res, next) {
       doctorId,
       date,
       time,
-      reason,
+      reason: reasonValidation.value,
     })
 
     return res.status(201).json({ appointment })
@@ -46,15 +51,44 @@ function createAppointment(req, res, next) {
 }
 
 function listMyAppointments(req, res) {
-  const appointments = appointmentModel.listForUser(req.user.id)
+  const appointments =
+    req.user.role === 'patient'
+      ? appointmentModel.listForPatient(req.user.id)
+      : appointmentModel.listForDoctor(req.user.id)
   return res.json({ appointments })
 }
 
 function listPending(req, res) {
-  const appointments = appointmentModel.listPending().filter(
-    (a) => a.doctor_id === req.user.id
-  )
+  const appointments = appointmentModel.listPendingByDoctor(req.user.id)
   return res.json({ appointments })
+}
+
+function cancelAppointment(req, res, next) {
+  try {
+    const current = appointmentModel.getById(req.params.id)
+
+    if (!current) {
+      return res.status(404).json({ error: 'Cita no encontrada' })
+    }
+
+    if (Number(current.patient_id) !== Number(req.user.id)) {
+      return res.status(403).json({ error: 'No puedes cancelar la cita de otro paciente' })
+    }
+
+    if (current.status !== 'pending') {
+      return res.status(409).json({ error: 'La cita ya no está pendiente' })
+    }
+
+    const appointment = appointmentModel.cancelForPatient(req.params.id, req.user.id)
+
+    if (!appointment) {
+      return res.status(409).json({ error: 'La cita ya no está pendiente' })
+    }
+
+    return res.json({ appointment, message: STATUS_RESPONSE.cancelled })
+  } catch (err) {
+    next(err)
+  }
 }
 
 function updateStatus(status) {
@@ -94,4 +128,5 @@ module.exports = {
   listPending,
   confirm: updateStatus('confirmed'),
   reject: updateStatus('rejected'),
+  cancelAppointment,
 }
